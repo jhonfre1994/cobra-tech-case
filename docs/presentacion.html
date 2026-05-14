@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Notificaciones — Cobre</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy: #1a1a2e;
+      --blue: #1a73e8;
+      --bg: #f4f6f9;
+      --text: #1a1a2e;
+      --text-soft: #3d4d5c;
+      --border: #e0e6f0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ─────────────────────────────────────
+       SIDEBAR
+    ───────────────────────────────────── */
+    nav {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--navy);
+      color: #e0e0e0;
+      padding: 32px 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      transition: transform 0.3s ease;
+      z-index: 100;
+    }
+
+    nav .brand   { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    nav .subtitle { font-size: 12px; color: #7a8ba0; margin-bottom: 32px; }
+
+    nav h3 {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #4a6fa5;
+      margin-bottom: 10px;
+    }
+
+    nav ul { list-style: none; margin-bottom: 28px; }
+
+    nav ul li a {
+      display: block;
+      color: #b0bec5;
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    nav ul li a:hover       { background: #2a2a4e; color: #fff; }
+    nav ul li.sub a         { padding-left: 22px; font-size: 12px; color: #7a8ba0; }
+    nav ul li.sub a:hover   { color: #b0bec5; }
+
+    /* ─────────────────────────────────────
+       HAMBURGER (solo mobile)
+    ───────────────────────────────────── */
+    .hamburger {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 200;
+      background: var(--navy);
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hamburger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: #fff;
+      border-radius: 2px;
+      transition: 0.3s;
+    }
+
+    /* ─────────────────────────────────────
+       OVERLAY (mobile)
+    ───────────────────────────────────── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 99;
+    }
+
+    .overlay.active { display: block; }
+
+    /* ─────────────────────────────────────
+       MAIN
+    ───────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 48px 56px;
+      min-width: 0;
+    }
+
+    /* ─────────────────────────────────────
+       HEADER
+    ───────────────────────────────────── */
+    .doc-header {
+      margin-bottom: 48px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .doc-header .tag {
+      display: inline-block;
+      background: #e8f0fe;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+
+    .doc-header h1 {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .doc-header p { font-size: 15px; color: #5f6b7a; line-height: 1.6; }
+
+    /* ─────────────────────────────────────
+       SECTIONS
+    ───────────────────────────────────── */
+    section { margin-bottom: 64px; }
+
+    section h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    section h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--blue);
+      margin: 28px 0 12px;
+    }
+
+    section p   { font-size: 14px; color: var(--text-soft); line-height: 1.75; margin-bottom: 14px; }
+    section ul  { padding-left: 20px; margin-bottom: 14px; }
+    section ul li { font-size: 14px; color: var(--text-soft); line-height: 1.75; margin-bottom: 6px; }
+
+    /* ─────────────────────────────────────
+       CALLOUT
+    ───────────────────────────────────── */
+    .callout {
+      background: #e8f4fd;
+      border-left: 4px solid var(--blue);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 20px 0;
+      font-size: 14px;
+      color: #1a4a7a;
+      line-height: 1.6;
+    }
+
+    /* ─────────────────────────────────────
+       DIAGRAM CARD
+    ───────────────────────────────────── */
+    .diagram-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+      padding: 36px 24px;
+      margin: 24px 0;
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    .diagram-card .diagram-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #9aaab8;
+      margin-bottom: 24px;
+    }
+
+    .diagram-card .mermaid {
+      min-width: 600px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .diagram-card .mermaid svg {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+    }
+
+    /* ── Diagram image wrapper ── */
+    .diagram-img-wrap {
+      position: relative;
+      text-align: center;
+    }
+
+    .diagram-img-wrap img {
+      max-height: 420px;
+      width: auto;
+      max-width: 100%;
+      display: block;
+      margin: 0 auto;
+      border-radius: 6px;
+      cursor: zoom-in;
+      transition: opacity 0.2s;
+    }
+
+    .diagram-img-wrap img:hover { opacity: 0.92; }
+
+    .expand-btn {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--blue);
+      cursor: pointer;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    /* ── Lightbox ── */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+
+    .lightbox.active { display: flex; }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 18px;
+      right: 24px;
+      color: #fff;
+      font-size: 28px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* ─────────────────────────────────────
+       TABLE
+    ───────────────────────────────────── */
+    .table-wrap { overflow-x: auto; margin: 16px 0 24px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 480px; }
+
+    thead tr { background: var(--navy); color: #fff; }
+    thead th { padding: 10px 14px; text-align: left; font-weight: 600; }
+
+    tbody tr:nth-child(even) { background: var(--bg); }
+    tbody td { padding: 10px 14px; color: var(--text-soft); border-bottom: 1px solid #e8ecf0; }
+    tbody td strong { color: var(--text); }
+
+    /* ─────────────────────────────────────
+       LEVEL BADGE
+    ───────────────────────────────────── */
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 16px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      margin-top: 40px;
+    }
+
+    .level-badge span {
+      background: var(--blue);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    /* ─────────────────────────────────────
+       RESPONSIVE — Tablet (≤ 1024px)
+    ───────────────────────────────────── */
+    @media (max-width: 1024px) {
+      nav { width: 220px; }
+      main { padding: 40px 36px; }
+    }
+
+    /* ─────────────────────────────────────
+       RESPONSIVE — Mobile (≤ 768px)
+    ───────────────────────────────────── */
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 260px;
+        height: 100vh;
+        transform: translateX(-100%);
+      }
+
+      nav.open { transform: translateX(0); }
+
+      .hamburger { display: flex; }
+
+      main {
+        padding: 72px 20px 40px;
+        width: 100%;
+      }
+
+      .doc-header h1 { font-size: 24px; }
+
+      .diagram-card { padding: 20px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hamburger (mobile) -->
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <span class="lightbox-close" onclick="closeLightbox()">✕</span>
+  <img id="lightbox-img" src="" alt="" onclick="event.stopPropagation()" />
+</div>
+
+<button class="hamburger" id="hamburger" aria-label="Abrir menú">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- Overlay (mobile) -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ── Sidebar ── -->
+<nav id="sidebar">
+  <div class="brand">Cobre</div>
+  <div class="subtitle">Sr. Software Engineer Case</div>
+
+  <h3>Contenido</h3>
+  <ul>
+    <li><a href="#enunciado">Enunciado</a></li>
+    <li class="sub"><a href="#contexto">Contexto</a></li>
+    <li class="sub"><a href="#requerimientos">Requerimientos</a></li>
+    <li class="sub"><a href="#tareas">Tareas</a></li>
+    <li><a href="#alcance">Alcance del documento</a></li>
+    <li><a href="#c4">Arquitectura C4</a></li>
+    <li class="sub"><a href="#c4-context">Nivel 1 — Context</a></li>
+    <li class="sub"><a href="#c4-container">Nivel 2 — Container</a></li>
+    <li class="sub"><a href="#c4-component">Nivel 3 — Component</a></li>
+    <li class="sub"><a href="#c4-component-delivery">3a — Delivery Worker</a></li>
+    <li class="sub"><a href="#c4-component-api">3b — Self-Service API</a></li>
+    <li><a href="#secuencias">Diagramas de Secuencia</a></li>
+    <li class="sub"><a href="#seq-webhook">Entrega al webhook</a></li>
+    <li class="sub"><a href="#webhook-security">Seguridad del webhook</a></li>
+    <li class="sub"><a href="#seq-replay">POST /replay</a></li>
+    <li class="sub"><a href="#seq-list">GET /notification_events</a></li>
+    <li class="sub"><a href="#seq-get">GET /notification_events/{id}</a></li>
+    <li><a href="#telemetria">Telemetría</a></li>
+    <li class="sub"><a href="#telemetria-metricas">Métricas</a></li>
+    <li class="sub"><a href="#telemetria-logs">Logs</a></li>
+    <li><a href="#escalabilidad">Escalabilidad</a></li>
+    <li><a href="#owasp">Vulnerabilidades OWASP</a></li>
+    <li class="sub"><a href="#owasp-a01">A01 — Broken Access Control</a></li>
+    <li class="sub"><a href="#owasp-a07">A07 — Authentication Failures</a></li>
+    <li class="sub"><a href="#owasp-a10">A10 — SSRF</a></li>
+    <li class="sub"><a href="#owasp-a05">A05 — Security Misconfiguration</a></li>
+    <li class="sub"><a href="#owasp-a03">A03 — NoSQL Injection</a></li>
+  </ul>
+</nav>
+
+<!-- ── Main ── -->
+<main>
+
+  <div class="doc-header">
+    <div class="tag">Prueba Técnica — Senior Software Engineer</div>
+    <h1>Sistema de Notificaciones<br/>Cobre Platform</h1>
+    <p>
+      Documento técnico que describe el diseño, la arquitectura y las decisiones
+      tomadas para implementar el sistema de entrega de notificaciones de eventos
+      y la API de autoservicio de Cobre.
+    </p>
+  </div>
+
+  <!-- ── Enunciado ── -->
+  <section id="enunciado">
+    <h2>Enunciado</h2>
+
+    <div id="contexto">
+      <h3>Contexto</h3>
+      <p>
+        En Cobre existe una plataforma transaccional, cloud-native, orientada a eventos
+        y basada en microservicios que gestiona los recursos disponibles para los clientes,
+        tales como cuentas, pagos o transacciones, habilitando las capacidades para crear,
+        eliminar o actualizar cada uno de ellos.
+      </p>
+    </div>
+
+    <div id="requerimientos">
+      <h3>Requerimientos</h3>
+
+      <p><strong>1. Entrega de notificaciones de eventos</strong></p>
+      <p>
+        El equipo de Producto de Cobre ha definido una nueva funcionalidad para notificar
+        individualmente sobre los distintos eventos generados por la plataforma
+        (por ejemplo, actualización de saldo o creación de un evento) a través de un
+        webhook hacia una URL específica. La funcionalidad debe contar con:
+      </p>
+      <ul>
+        <li>Confirmar mediante una suscripción si dicho evento debe ser entregado. Es obligatorio garantizar que las notificaciones enviadas a cada cliente correspondan a eventos generados para ese cliente.</li>
+        <li>Entregar la notificación al endpoint de URL especificado.</li>
+        <li>Gestionar errores con una estrategia de reintentos eficiente.</li>
+        <li>Almacenar la información final relacionada con la entrega.</li>
+        <li>La funcionalidad debe ser observable en tiempo casi real para permitir que el equipo interno de monitoreo identifique desviaciones de comportamiento y responda prontamente a cualquier reclamo sobre la entrega de notificaciones.</li>
+      </ul>
+
+      <p><strong>2. API de autoservicio para notificaciones de eventos</strong></p>
+      <p>
+        El equipo de Producto promueve un enfoque de autoservicio y desea ofrecer la
+        capacidad de consultar notificaciones de eventos vía REST API. La API debe soportar:
+      </p>
+      <ul>
+        <li>Consultar todas las notificaciones de eventos por cliente, permitiendo filtrar por fecha de creación y <code>delivery_status</code>.</li>
+        <li>Obtener el detalle de una notificación de evento específica.</li>
+        <li>Reenviar una notificación cuando la entrega haya fallado definitivamente.</li>
+      </ul>
+    </div>
+
+    <div id="tareas">
+      <h3>Tareas del candidato</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tarea</th><th>Descripción</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Task 1</strong><br/>System Design</td>
+              <td>Diseñar la solución completa para soportar ambos desafíos, garantizando escalabilidad y resiliencia.</td>
+            </tr>
+            <tr>
+              <td><strong>Task 2</strong><br/>API Implementation</td>
+              <td>
+                Usando arquitectura hexagonal, implementar el mecanismo de entrega al webhook vía HTTPS.<br/><br/>
+                Usando Java Spring Boot, implementar la API de autoservicio con:<br/>
+                <code>GET /notification_events</code><br/>
+                <code>GET /notification_events/{id}</code><br/>
+                <code>POST /notification_events/{id}/replay</code>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Task 3</strong><br/>Security</td>
+              <td>Identificar al menos tres vulnerabilidades OWASP Top 10 que podrían impactar la API y proponer medidas de mitigación para cada una.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Alcance ── -->
+  <section id="alcance">
+    <h2>Alcance del documento</h2>
+    <p>
+      Este documento cubre la solución propuesta para los dos desafíos planteados
+      en la prueba técnica de Cobre:
+    </p>
+    <ul>
+      <li>
+        <strong>Entrega de notificaciones de eventos:</strong> mecanismo event-driven
+        que consume eventos de la plataforma, valida suscripciones y entrega
+        notificaciones al webhook configurado con estrategia de reintentos y
+        trazabilidad completa.
+      </li>
+      <li>
+        <strong>API de autoservicio:</strong> API REST que permite a los clientes
+        consultar sus notificaciones, obtener el detalle de una notificación específica
+        y solicitar el reenvío de notificaciones fallidas.
+      </li>
+    </ul>
+    <div class="callout">
+      El documento está organizado en secciones progresivas — comenzando con la
+      vista de alto nivel del sistema (C4 Context) y profundizando hasta los
+      componentes internos (C4 Component), para facilitar la comprensión del
+      diseño durante la presentación al panel.
+    </div>
+  </section>
+
+  <!-- ── C4 ── -->
+  <section id="c4">
+    <h2>Arquitectura C4</h2>
+    <p>
+      El modelo C4 describe la arquitectura del sistema en cuatro niveles de
+      detalle progresivo: <strong>Context</strong>, <strong>Container</strong>,
+      <strong>Component</strong> y <strong>Code</strong>. En este documento se
+      presentan los tres primeros niveles, que son los relevantes para comunicar
+      decisiones de diseño a nivel técnico y de negocio.
+    </p>
+
+    <!-- Nivel 1 -->
+    <div id="c4-context">
+      <div class="level-badge"><span>1</span> Context</div>
+      <h3>¿Qué muestra este diagrama?</h3>
+      <p><strong>Qué muestra:</strong> todos los actores y sistemas que se relacionan con el sistema de notificaciones, sin entrar en detalles técnicos internos.</p>
+      <p><strong>Qué interacciones hay:</strong> la plataforma publica eventos, el cliente consulta y solicita reenvíos, el equipo de monitoreo observa, y el sistema entrega al webhook validando las suscripciones.</p>
+      <p><strong>Cómo interactúan:</strong> los Platform Services publican eventos vía Kafka hacia el Delivery Worker. El cliente llama a la Self-Service API por HTTP. El Delivery Worker valida el cliente con el Client SDK, verifica la suscripción en MongoDB y entrega al Webhook Endpoint por HTTPS.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Actor</th><th>Tipo</th><th>Rol</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Cliente</strong></td><td>Persona externa</td><td>Consulta notificaciones vía Self-Service API y solicita reenvíos</td></tr>
+            <tr><td><strong>Equipo de Monitoreo</strong></td><td>Persona interna</td><td>Monitorea ambos servicios en tiempo real</td></tr>
+            <tr><td><strong>Notification Delivery Worker</strong></td><td>Sistema interno</td><td>Consume eventos de Kafka y entrega notificaciones al webhook. No expuesto a internet</td></tr>
+            <tr><td><strong>Notification Self-Service API</strong></td><td>Sistema interno</td><td>Expone los endpoints REST públicos para los clientes</td></tr>
+            <tr><td><strong>Platform Services</strong></td><td>Sistema externo</td><td>Servicios de Cobre que generan los eventos</td></tr>
+            <tr><td><strong>Webhook Endpoint</strong></td><td>Sistema externo</td><td>URL única configurada donde se entregan las notificaciones</td></tr>
+            <tr><td><strong>Client SDK</strong></td><td>Sistema externo</td><td>Valida si el cliente existe y está activo. Las suscripciones (qué eventos recibe cada cliente) se almacenan en MongoDB</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-label">C4 — Nivel 1: Context</div>
+        <div class="diagram-img-wrap">
+          <img src="context.png" alt="C4 Context Diagram" onclick="openLightbox(this)" />
+          <button class="expand-btn" onclick="openLightbox(this.previousElementSibling)">Ver en tamaño completo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nivel 2 -->
+    <div id="c4-container">
+      <div class="level-badge"><span>2</span> Container</div>
+      <h3>¿Qué muestra este diagrama?</h3>
+      <p><strong>Qué muestra:</strong> las piezas técnicas que componen el sistema — dos servicios Spring Boot, MongoDB, tres topics de Kafka y el Client SDK — y cómo cada una se despliega de forma independiente.</p>
+      <p><strong>Qué interacciones hay:</strong> el Delivery Worker lee de Kafka, valida en el SDK, escribe en MongoDB y entrega al webhook. La Self-Service API recibe peticiones HTTP, lee de MongoDB y publica solicitudes de replay en Kafka.</p>
+      <p><strong>Cómo interactúan:</strong> los dos servicios nunca se llaman directamente. Se comunican a través del mismo topic <code>platform.events</code> — la Self-Service API publica el replay ahí con un flag <code>isReplay=true</code> y el Delivery Worker lo consume igual que cualquier otro evento. MongoDB es la única base compartida, donde el Worker escribe y la API solo lee.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Contenedor</th><th>Tecnología</th><th>Responsabilidad</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Notification Delivery Worker</strong></td><td>Java / Spring Boot 3</td><td>Consume eventos de Kafka, valida suscripciones vía SDK y entrega al webhook con reintentos</td></tr>
+            <tr><td><strong>Notification Self-Service API</strong></td><td>Java / Spring Boot 3</td><td>Expone los endpoints REST para que los clientes consulten sus notificaciones y soliciten reenvíos</td></tr>
+            <tr><td><strong>MongoDB</strong></td><td>Base de datos documental</td><td>Dos colecciones: <code>notification_events</code> (estado de entregas) y <code>client_subscriptions</code> (eventos suscritos por cliente)</td></tr>
+            <tr><td><strong>Client SDK</strong></td><td>SDK interno</td><td>Valida si el cliente existe y está activo en la plataforma de Cobre</td></tr>
+            <tr><td><strong>Kafka</strong></td><td>Message Broker — platform.events</td><td>Recibe eventos de la plataforma y solicitudes de replay. Topic compartido entre Platform Services y Self-Service API</td></tr>
+            <tr><td><strong>Kafka DLQ</strong></td><td>Message Broker — platform.events.dlq</td><td>Cuarentena de eventos fallidos para análisis y replay masivo</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-label">C4 — Nivel 2: Container</div>
+        <div class="diagram-img-wrap">
+          <img src="containers.png" alt="C4 Container Diagram" onclick="openLightbox(this)" />
+          <button class="expand-btn" onclick="openLightbox(this.previousElementSibling)">Ver en tamaño completo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nivel 3 -->
+    <div id="c4-component">
+      <div class="level-badge"><span>3</span> Component</div>
+      <h3>¿Qué muestra este diagrama?</h3>
+      <p><strong>Qué muestra:</strong> el interior de cada servicio organizado en tres capas según la arquitectura hexagonal — entradas, lógica de negocio y salidas. Se presenta en dos diagramas separados, uno por servicio.</p>
+      <p><strong>Qué interacciones hay:</strong> los adaptadores de entrada reciben solicitudes externas y las pasan a los use cases. Los use cases toman decisiones y delegan a los adaptadores de salida para escribir en DB, llamar al webhook o publicar en Kafka.</p>
+      <p><strong>Cómo interactúan:</strong> los use cases no conocen ninguna tecnología — solo conocen interfaces (puertos). Los adaptadores implementan esas interfaces. Si cambia MongoDB por otro motor, solo cambia el adaptador de salida, la lógica de negocio no se toca.</p>
+
+      <div class="callout">
+        Punto clave: el <em>Deliver Webhook Use Case</em> es el mismo para eventos nuevos y replays. El Worker no distingue de dónde vino la solicitud — simplemente ejecuta la entrega.
+      </div>
+
+      <!-- 3a Delivery Worker -->
+      <div id="c4-component-delivery">
+        <h3>3a — Notification Delivery Worker</h3>
+        <p><strong>Qué muestra:</strong> los componentes internos del Worker organizados por capas.</p>
+        <p><strong>Qué interacciones hay:</strong> dos consumers de Kafka como entrada — uno para eventos nuevos y otro para replays. Ambos llegan al mismo Deliver Webhook Use Case.</p>
+        <p><strong>Cómo interactúan:</strong> el Use Case consulta el Client SDK para validar, lee y escribe en MongoDB vía el Repository, llama al Webhook por HTTPS y publica en el DLQ si falla definitivamente.</p>
+        <div class="diagram-card">
+          <div class="diagram-label">C4 — Nivel 3a: Notification Delivery Worker</div>
+          <div class="diagram-img-wrap">
+            <img src="components-delivery-worker.png" alt="C4 Component Delivery Worker" onclick="openLightbox(this)" />
+            <button class="expand-btn" onclick="openLightbox(this.previousElementSibling)">Ver en tamaño completo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3b Self-Service API -->
+      <div id="c4-component-api">
+        <h3>3b — Notification Self-Service API</h3>
+        <p><strong>Qué muestra:</strong> los componentes internos de la API — un controller, tres use cases y un repository de solo lectura.</p>
+        <p><strong>Qué interacciones hay:</strong> el cliente llama por HTTP. Los use cases de consulta leen MongoDB. El use case de replay valida en MongoDB y publica en Kafka.</p>
+        <p><strong>Cómo interactúan:</strong> el REST Controller recibe la petición y la delega al use case correspondiente. Para el replay, el use case valida que el evento exista, sea del cliente y tenga <code>status=FAILED</code>, luego publica en Kafka y retorna <code>202 Accepted</code> de inmediato — sin esperar que el Worker procese la entrega.</p>
+        <div class="diagram-card">
+          <div class="diagram-label">C4 — Nivel 3b: Notification Self-Service API</div>
+          <div class="diagram-img-wrap">
+            <img src="components-self-service.png" alt="C4 Component Self-Service API" onclick="openLightbox(this)" />
+            <button class="expand-btn" onclick="openLightbox(this.previousElementSibling)">Ver en tamaño completo</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ── DIAGRAMAS DE SECUENCIA ── -->
+  <section id="secuencias">
+    <h2>Diagramas de Secuencia</h2>
+    <p>
+      Los diagramas de secuencia muestran el flujo detallado de mensajes entre los
+      actores del sistema a lo largo del tiempo. Complementan los diagramas C4
+      mostrando el <strong>cómo</strong> ocurre cada interacción paso a paso.
+    </p>
+
+    <!-- Diagrama 1: Entrega al webhook -->
+    <div id="seq-webhook">
+      <h3>Entrega de notificación al webhook</h3>
+      <p>
+        Flujo completo desde que la plataforma genera un evento hasta que se entrega
+        al webhook. Incluye la validación de idempotencia, validación del cliente,
+        validación de suscripción y la estrategia de reintentos.
+      </p>
+
+      <div class="callout">
+        Punto clave: el Delivery Worker ejecuta el mismo flujo tanto para eventos
+        nuevos como para replays. La diferencia es el flag <code>isReplay=true</code>
+        que indica al Worker que debe resetear el estado a <code>PENDING</code>.
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-label">Diagrama de Secuencia — Entrega al webhook</div>
+        <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant PS as Platform Service
+    participant K as Kafka
+    participant W as Delivery Worker
+    participant CSDK as Client SDK
+    participant MDB as MongoDB
+    participant WH as Webhook
+    participant DLQ as Kafka DLQ
+
+    PS->>K: publish(event)
+    Note right of K: platform.events
+
+    K->>W: consume(event)
+    W->>MDB: findByEventId(event.id)
+    Note right of MDB: idempotency check
+
+    alt DELIVERED o FAILED
+        MDB-->>W: estado final
+        Note over W: descartado
+    else PENDING
+        MDB-->>W: PENDING
+        Note over W: servicio se cayo - retomar entrega
+        W->>CSDK: isActiveClient(clientId)
+        CSDK-->>W: true
+        W->>MDB: findSubscription(clientId, eventType)
+        MDB-->>W: suscripcion activa
+        W->>WH: POST HTTPS
+    else evento nuevo
+        MDB-->>W: null
+        W->>CSDK: isActiveClient(clientId)
+
+        alt cliente inactivo
+            CSDK-->>W: false
+            Note over W: descartado
+        else cliente activo
+            CSDK-->>W: true
+            W->>MDB: findSubscription(clientId, eventType)
+
+            alt sin suscripcion
+                MDB-->>W: null
+                Note over W: descartado
+            else suscrito
+                MDB-->>W: subscription
+                W->>MDB: INSERT PENDING
+                W->>WH: POST HTTPS
+
+                alt 2xx
+                    WH-->>W: 200 OK
+                    W->>MDB: UPDATE DELIVERED
+                else 4xx
+                    WH-->>W: 4xx
+                    W->>MDB: UPDATE FAILED
+                    W->>DLQ: publish(failedEvent)
+                else 5xx o timeout
+                    loop hasta 5 reintentos - backoff + jitter
+                        WH-->>W: error
+                        W->>WH: POST HTTPS
+                    end
+                    W->>MDB: UPDATE FAILED
+                    W->>DLQ: publish(failedEvent)
+                end
+            end
+        end
+    end
+        </div>
+      </div>
+    </div>
+
+    <!-- Mecanismos de resiliencia -->
+    <h3>Mecanismos de resiliencia implementados</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mecanismo</th><th>Dónde aplica</th><th>Por qué</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Exponential Backoff + Jitter</strong></td>
+            <td>Loop de reintentos (5xx / timeout)</td>
+            <td>Evita saturar el webhook con reintentos consecutivos. El backoff duplica el tiempo de espera en cada intento. El jitter agrega variación aleatoria para que múltiples eventos fallidos no reintenten al mismo tiempo.</td>
+          </tr>
+          <tr>
+            <td><strong>Distinción 4xx vs 5xx</strong></td>
+            <td>Resultado de la llamada al webhook</td>
+            <td>Los errores 4xx son no recuperables — el mismo request fallará siempre. Reintentar sería desperdiciar recursos. Solo se reintenta ante errores transitorios (5xx, timeout, 429).</td>
+          </tr>
+          <tr>
+            <td><strong>Idempotency Key</strong></td>
+            <td>Primer check al consumir de Kafka</td>
+            <td>Kafka garantiza entrega at-least-once — puede re-entregar el mismo mensaje si el servicio cae antes de confirmar el offset. El índice único en <code>event_id</code> en MongoDB previene procesar el mismo evento dos veces.</td>
+          </tr>
+          <tr>
+            <td><strong>Recuperación de estado PENDING</strong></td>
+            <td>Idempotency check</td>
+            <td>Si el servicio cae mientras entrega, el evento queda en MongoDB con <code>status=PENDING</code>. Al reiniciarse y recibir el evento re-entregado por Kafka, el Worker retoma la entrega desde donde quedó en lugar de crear un nuevo registro.</td>
+          </tr>
+          <tr>
+            <td><strong>Dead Letter Queue (DLQ)</strong></td>
+            <td>Fallo definitivo (4xx o reintentos agotados)</td>
+            <td>Los eventos que fallan definitivamente no se pierden — se publican en el topic <code>platform.events.dlq</code>. Permite análisis posterior, alertas al equipo de operaciones y replay masivo sin perder el evento original.</td>
+          </tr>
+          <tr>
+            <td><strong>Kafka como buffer</strong></td>
+            <td>Todo el flujo</td>
+            <td>Si el Delivery Worker cae completamente, Kafka retiene los eventos hasta 7 días. Al reiniciarse, el Worker retoma desde el último offset confirmado sin perder ningún evento.</td>
+          </tr>
+          <tr>
+            <td><strong>Writes mínimos a MongoDB</strong></td>
+            <td>Durante los reintentos</td>
+            <td>El <code>retry_count</code> se acumula en memoria durante el loop de reintentos — solo se escribe en MongoDB al estado final (DELIVERED o FAILED). Reduce los writes de N+2 a 2 por evento.</td>
+          </tr>
+          <tr>
+            <td><strong>Adaptive Backoff (Retry-After)</strong></td>
+            <td>Respuestas 429 y 5xx con header <code>Retry-After</code></td>
+            <td>Si el servidor incluye el header <code>Retry-After</code>, el sistema respeta ese tiempo en lugar de calcular el backoff propio. El servidor sabe mejor que nosotros cuánto tiempo necesita para recuperarse. Si el header no viene, se aplica el exponential backoff normal.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Status recuperables vs no recuperables -->
+    <h3>Códigos de respuesta — recuperables vs no recuperables</h3>
+    <p>
+      No todos los errores justifican un reintento. La distinción entre errores
+      recuperables y no recuperables es clave para no desperdiciar recursos ni
+      saturar el webhook con requests que van a fallar siempre.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Código</th><th>Descripción</th><th>¿Reintento?</th><th>Por qué</th></tr>
+        </thead>
+        <tbody>
+          <tr style="background:#e8f5e9">
+            <td><strong>2xx</strong></td>
+            <td>Éxito</td>
+            <td>No aplica</td>
+            <td>Entrega exitosa → <code>status=DELIVERED</code></td>
+          </tr>
+          <tr style="background:#fce8e8">
+            <td><strong>400</strong></td>
+            <td>Bad Request</td>
+            <td>❌ No</td>
+            <td>El payload está malformado — reintentar el mismo request producirá el mismo error siempre</td>
+          </tr>
+          <tr style="background:#fce8e8">
+            <td><strong>401</strong></td>
+            <td>Unauthorized</td>
+            <td>❌ No</td>
+            <td>Credenciales inválidas — problema de configuración, no se resuelve reintentando</td>
+          </tr>
+          <tr style="background:#fce8e8">
+            <td><strong>403</strong></td>
+            <td>Forbidden</td>
+            <td>❌ No</td>
+            <td>Sin permisos para acceder al endpoint — no cambia con el tiempo</td>
+          </tr>
+          <tr style="background:#fce8e8">
+            <td><strong>404</strong></td>
+            <td>Not Found</td>
+            <td>❌ No</td>
+            <td>La URL del webhook no existe — problema de configuración</td>
+          </tr>
+          <tr style="background:#fff3e0">
+            <td><strong>429</strong></td>
+            <td>Too Many Requests</td>
+            <td>✅ Sí</td>
+            <td>El servidor está saturado temporalmente. Se respeta el header <code>Retry-After</code> si está presente. Backoff más largo</td>
+          </tr>
+          <tr style="background:#fff3e0">
+            <td><strong>500</strong></td>
+            <td>Internal Server Error</td>
+            <td>✅ Sí</td>
+            <td>Fallo transitorio del servidor del webhook — puede recuperarse</td>
+          </tr>
+          <tr style="background:#fff3e0">
+            <td><strong>502</strong></td>
+            <td>Bad Gateway</td>
+            <td>✅ Sí</td>
+            <td>El servidor está detrás de un proxy caído temporalmente</td>
+          </tr>
+          <tr style="background:#fff3e0">
+            <td><strong>503</strong></td>
+            <td>Service Unavailable</td>
+            <td>✅ Sí</td>
+            <td>El servidor está en mantenimiento o sobrecargado temporalmente</td>
+          </tr>
+          <tr style="background:#fff3e0">
+            <td><strong>504</strong></td>
+            <td>Gateway Timeout</td>
+            <td>✅ Sí</td>
+            <td>Timeout en el proxy — problema transitorio de red</td>
+          </tr>
+          <tr style="background:#fff3e0">
+            <td><strong>Timeout</strong></td>
+            <td>Sin respuesta</td>
+            <td>✅ Sí</td>
+            <td>El servidor tardó demasiado — puede ser carga temporal. Se aplica backoff</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      Los errores <strong>4xx van directo al DLQ</strong> sin reintentos. Los errores <strong>5xx, 429 y timeouts entran al loop de reintentos</strong> con exponential backoff + jitter hasta 5 intentos. Si se agotan, van al DLQ y el estado queda <code>FAILED</code>.
+    </div>
+
+    <!-- Mecanismos de resiliencia adicionales -->
+    <h3>Mecanismos de resiliencia — mejoras posibles</h3>
+    <p>
+      Los siguientes mecanismos no están implementados en la solución actual pero
+      representan mejoras naturales para un sistema en producción con mayor volumen.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mecanismo</th><th>Qué es</th><th>Beneficio</th><th>Cuándo aplicarlo</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Circuit Breaker</strong></td>
+            <td>Patrón que monitorea los fallos de una operación. Cuando los fallos superan un umbral, "abre el circuito" y deja de intentar la operación por un tiempo. Después prueba de nuevo automáticamente.</td>
+            <td>Si el webhook endpoint falla repetidamente, evita acumular threads bloqueados esperando timeout. El sistema se protege a sí mismo en lugar de seguir intentando contra un servidor caído.</td>
+            <td>Cuando el volumen de notificaciones es alto y los fallos del webhook pueden impactar el rendimiento general del Delivery Worker.</td>
+          </tr>
+          <tr>
+            <td><strong>Rate Limiter</strong></td>
+            <td>Mecanismo que limita la cantidad de llamadas que se pueden hacer en un período de tiempo determinado.</td>
+            <td>Evita saturar el webhook endpoint con demasiadas notificaciones por segundo, protegiendo tanto al receptor como al propio sistema. Cobre no debería ser la causa del fallo del servidor que recibe las notificaciones.</td>
+            <td>Cuando un cliente tiene un volumen muy alto de eventos y su webhook podría verse saturado por la velocidad de entrega.</td>
+          </tr>
+          <tr>
+            <td><strong>Bulkhead</strong></td>
+            <td>Aislamiento de recursos — asigna un pool de threads o conexiones dedicado por cliente o tipo de operación, evitando que un cliente acapare todos los recursos.</td>
+            <td>Si un cliente tiene miles de notificaciones pendientes, no bloquea la entrega de notificaciones de otros clientes. Cada cliente tiene su propio "compartimento" de recursos.</td>
+            <td>Cuando hay múltiples clientes con volúmenes muy distintos y se quiere garantizar equidad en la entrega.</td>
+          </tr>
+          <tr>
+            <td><strong>Timeout explícito</strong></td>
+            <td>Tiempo máximo que el sistema espera una respuesta del webhook antes de considerar la llamada como fallida.</td>
+            <td>Sin timeout, una llamada que no responde puede bloquear un thread indefinidamente. Con timeout se libera el thread y el evento entra al flujo de reintento.</td>
+            <td>Siempre recomendado en producción. Actualmente se usa el timeout por defecto de WebClient — debería configurarse explícitamente según el SLA del sistema.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      Todos estos mecanismos están disponibles en <strong>Resilience4j</strong>, la librería ya incluida en el proyecto. Su implementación no requiere nuevas dependencias — solo configuración adicional.
+    </div>
+
+    <!-- Qué pasa cuando falla -->
+    <h3>¿Qué pasa cuando un evento falla definitivamente?</h3>
+    <p>
+      Tanto los errores no recuperables (4xx) como los reintentos agotados (5xx/timeout)
+      siguen el mismo camino. El evento no se pierde — se gestiona a través de dos
+      mecanismos complementarios.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Paso</th><th>Acción</th><th>Por qué</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. MongoDB</strong></td>
+            <td>Se actualiza <code>status=FAILED</code> y se guarda el <code>retry_count</code> final y el motivo del fallo (<code>failure_reason</code>)</td>
+            <td>Trazabilidad completa — el cliente puede ver en la Self-Service API qué notificaciones fallaron, cuántos reintentos se hicieron y por qué falló</td>
+          </tr>
+          <tr>
+            <td><strong>2. Kafka DLQ</strong></td>
+            <td>Se publica el evento completo en el topic <code>platform.events.dlq</code> con el contexto del fallo</td>
+            <td>El evento no se pierde. Queda disponible para análisis, alertas y recuperación posterior sin bloquear el flujo principal</td>
+          </tr>
+          <tr>
+            <td><strong>3. Monitoreo</strong></td>
+            <td>El equipo de operaciones detecta acumulación en el DLQ a través de alertas en Grafana</td>
+            <td>Permite respuesta proactiva — el equipo puede identificar si hay un patrón de fallos (URL incorrecta, servidor caído) antes de que el cliente se queje</td>
+          </tr>
+          <tr>
+            <td><strong>4. Cliente</strong></td>
+            <td>El cliente consulta <code>GET /notification_events?status=FAILED</code> y ve sus notificaciones fallidas</td>
+            <td>Autoservicio — el cliente tiene visibilidad de sus fallos sin depender del equipo de soporte de Cobre</td>
+          </tr>
+          <tr>
+            <td><strong>5. Replay manual</strong></td>
+            <td>El cliente llama <code>POST /notification_events/{id}/replay</code> para reenviar cuando el problema esté resuelto</td>
+            <td>El cliente tiene autonomía para recuperarse — corrige el problema de su lado (URL, servidor) y solicita el reenvío sin intervención de Cobre</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      El flujo de fallo está diseñado para que <strong>ningún evento se pierda</strong> y para que el cliente tenga
+      <strong>visibilidad y control total</strong> sobre sus notificaciones fallidas. El DLQ es la red de seguridad
+      y el POST /replay es la herramienta de recuperación.
+    </div>
+
+    <!-- Seguridad del webhook -->
+    <div id="webhook-security">
+      <h3>Seguridad del webhook</h3>
+      <p>
+        Cada vez que el Delivery Worker envía una notificación al webhook, aplica
+        dos capas de seguridad: una para proteger al sistema de ataques externos
+        y otra para que el receptor pueda verificar la autenticidad del mensaje.
+      </p>
+
+      <h3>¿Qué es HMAC-SHA256?</h3>
+      <p>
+        <strong>HMAC</strong> (Hash-based Message Authentication Code) es un algoritmo que combina
+        una función hash criptográfica (<strong>SHA-256</strong>) con una <strong>clave secreta</strong>
+        para producir una firma única del mensaje. A diferencia de un hash simple, el HMAC
+        no puede reproducirse sin conocer la clave secreta — aunque el atacante tenga el payload,
+        no puede generar una firma válida.
+      </p>
+
+      <h3>¿Cómo se calcula la firma? — Lado del Delivery Worker</h3>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Cálculo HMAC en el Delivery Worker</div>
+        <div class="mermaid">
+flowchart LR
+    A["Payload JSON\n{notificationId, eventId,\nclientId, content...}"] --> C["HMAC-SHA256"]
+    B["Clave secreta\ncompartida\ncobre-secret-key"] --> C
+    C --> D["Firma hex\na3f8c2d19b..."]
+    D --> E["Header HTTP\nX-Cobre-Signature:\nsha256=a3f8c2d19b..."]
+        </div>
+      </div>
+
+      <p>En código:</p>
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Implementación — WebhookHttpClientAdapter.java</div>
+        <pre style="margin:0;font-size:12px"><code>Mac mac = Mac.getInstance("HmacSHA256");
+SecretKeySpec key = new SecretKeySpec(secret.getBytes(), "HmacSHA256");
+mac.init(key);
+byte[] hmacBytes = mac.doFinal(payload.getBytes());
+String signature = HexFormat.of().formatHex(hmacBytes);
+
+// Se envía en el header:
+// X-Cobre-Signature: sha256=a3f8c2d19b...</code></pre>
+      </div>
+
+      <h3>¿Cómo se verifica la firma? — Lado del Webhook receptor</h3>
+      <p>
+        El receptor tiene la misma clave secreta (compartida previamente con Cobre).
+        Cuando recibe la notificación, recalcula el HMAC del payload recibido y compara
+        con el header <code>X-Cobre-Signature</code>:
+      </p>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Verificación HMAC en el receptor</div>
+        <div class="mermaid">
+flowchart LR
+    subgraph Recibido["Lo que llega al receptor"]
+        P["Payload JSON"]
+        H["Header\nX-Cobre-Signature:\nsha256=a3f8c2d19b..."]
+    end
+
+    subgraph Calculo["El receptor calcula"]
+        P --> MAC["HMAC-SHA256\n+ clave secreta propia"]
+        MAC --> R["Firma recalculada\na3f8c2d19b..."]
+    end
+
+    R --> CMP{"¿Coinciden?"}
+    H --> CMP
+    CMP -->|"Sí"| OK["✓ Auténtico\nProcesar"]
+    CMP -->|"No"| KO["✗ Rechazar\n401 Unauthorized"]
+        </div>
+      </div>
+
+      <div class="callout">
+        La firma HMAC garantiza <strong>autenticidad</strong> — el receptor sabe que el mensaje viene de Cobre porque solo Cobre tiene la clave secreta. Y garantiza <strong>integridad</strong> — si alguien altera el payload en tránsito, la firma recalculada no coincidirá con el header y el mensaje será rechazado.
+      </div>
+
+      <h3>¿Por qué no basta con HTTPS?</h3>
+      <p>
+        HTTPS cifra la comunicación entre Cobre y el receptor — nadie en la red puede leer el payload.
+        Pero HTTPS no garantiza <em>quién</em> envió el mensaje. Un atacante que conozca la URL del webhook
+        podría enviar requests directamente al endpoint del receptor haciéndose pasar por Cobre.
+        La firma HMAC resuelve exactamente eso — sin la clave secreta no se puede generar una firma válida.
+      </p>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Flujo de seguridad en la entrega al webhook</div>
+        <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant W as Delivery Worker
+    participant WH as Webhook URL
+
+    W->>W: computar HMAC-SHA256 del payload
+    Note right of W: firma con clave secreta compartida
+    W->>WH: POST HTTPS
+    Note right of WH: X-Cobre-Signature: sha256=abc123
+    WH->>WH: recalcular HMAC con secreto propio
+    WH->>WH: comparar firmas
+
+    alt firmas coinciden
+        WH-->>W: 200 OK - mensaje autentico
+    else firmas no coinciden
+        WH-->>W: 401 Unauthorized - mensaje rechazado
+    end
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagrama 2: POST /replay -->
+    <div id="seq-replay">
+      <h3>POST /notification_events/{id}/replay</h3>
+      <p>
+        Flujo del reenvío manual solicitado por el cliente. La Self-Service API valida
+        el estado en MongoDB y publica en Kafka. El cliente recibe <code>202 Accepted</code>
+        inmediatamente — la entrega ocurre de forma asíncrona en el Delivery Worker.
+      </p>
+
+      <div class="diagram-card">
+        <div class="diagram-label">Diagrama de Secuencia — POST /replay</div>
+        <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant API as Self-Service API
+    participant MDB as MongoDB
+    participant K as Kafka
+    participant W as Delivery Worker
+    participant WH as Webhook
+
+    C->>API: POST /notification_events/{id}/replay
+    API->>MDB: findByIdAndClientId(id, clientId)
+
+    alt no encontrado o no pertenece al cliente
+        MDB-->>API: null
+        API-->>C: 404 Not Found
+    else status != FAILED
+        MDB-->>API: status != FAILED
+        API-->>C: 409 Conflict
+    else status = FAILED
+        MDB-->>API: NotificationEvent FAILED
+        API->>K: publish(event, isReplay=true)
+        Note right of K: platform.events
+        API-->>C: 202 Accepted
+
+        Note over K,W: procesamiento asincrono
+
+        K->>W: consume(event)
+        W->>MDB: UPDATE status=PENDING retry_count=0
+        W->>WH: POST HTTPS
+
+        alt 2xx
+            WH-->>W: 200 OK
+            W->>MDB: UPDATE DELIVERED
+        else error recuperable
+            Note over W: backoff + jitter hasta 5 reintentos
+            W->>MDB: UPDATE FAILED
+        end
+    end
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagrama 3: GET /notification_events -->
+    <div id="seq-list">
+      <h3>GET /notification_events</h3>
+      <p>
+        Permite al cliente consultar todas sus notificaciones con filtros opcionales
+        por <code>delivery_status</code> y fecha de creación. El <code>client_id</code>
+        se extrae del token JWT — el cliente nunca puede consultar notificaciones
+        de otro cliente.
+      </p>
+
+      <div class="diagram-card">
+        <div class="diagram-label">Diagrama de Secuencia — GET /notification_events</div>
+        <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant API as Self-Service API
+    participant MDB as MongoDB
+
+    C->>API: GET /notification_events?status=FAILED&from=2024-01-01&page=0&size=20
+    Note right of C: Header: X-Client-Id: CLIENT001
+
+    API->>API: extraer clientId del header X-Client-Id
+
+    alt clientId ausente
+        API-->>C: 400 Bad Request
+    else clientId valido
+        API->>MDB: findByClientId(clientId, status, from, page, size)
+        Note right of MDB: { client_id, status,<br/>created_at: { $gte: from } }<br/>.sort({ created_at: -1 })<br/>.skip(page*size).limit(size)
+
+        MDB-->>API: List of NotificationEvent
+
+        API->>MDB: countByClientId(clientId, status, from)
+        MDB-->>API: totalElements
+
+        API-->>C: 200 OK
+        Note right of C: { data: [...],<br/>page: 0, size: 20,<br/>totalElements: 5,<br/>totalPages: 1 }
+    end
+        </div>
+      </div>
+
+      <div class="callout">
+        El <code>clientId</code> nunca viene del body o de los query params — siempre se extrae del header <code>X-Client-Id</code> en el servidor. En producción este header sería reemplazado por el claim del JWT. Esto previene que un cliente consulte las notificaciones de otro (OWASP A01 — Broken Object Level Authorization).
+      </div>
+    </div>
+
+    <!-- Diagrama 4: GET /notification_events/{id} -->
+    <div id="seq-get">
+      <h3>GET /notification_events/{id}</h3>
+      <p>
+        Obtiene el detalle completo de una notificación específica. La query en MongoDB
+        siempre filtra por <code>id</code> <strong>y</strong> <code>client_id</code>
+        simultáneamente — si el id no pertenece al cliente autenticado, devuelve 404.
+      </p>
+
+      <div class="diagram-card">
+        <div class="diagram-label">Diagrama de Secuencia — GET /notification_events/{id}</div>
+        <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant C as Cliente
+    participant API as Self-Service API
+    participant MDB as MongoDB
+
+    C->>API: GET /notification_events/abc-123
+    Note right of C: Header: X-Client-Id: CLIENT001
+
+    API->>API: extraer clientId del header X-Client-Id
+
+    API->>MDB: findByIdAndClientId(id, clientId)
+    Note right of MDB: { _id: id,<br/>client_id: clientId }
+
+    alt no encontrado o no pertenece al cliente
+        MDB-->>API: null
+        API-->>C: 404 Not Found
+        Note right of C: { status: 404,<br/>error: "Not Found",<br/>message: "Notificacion no encontrada" }
+    else encontrado
+        MDB-->>API: NotificationEvent
+        API-->>C: 200 OK
+        Note right of C: { id, eventId, eventType,<br/>clientId, content, status,<br/>retryCount, failureReason,<br/>webhookResponse, createdAt }
+    end
+        </div>
+      </div>
+
+      <div class="callout">
+        El doble filtro <code>{ _id: id, client_id: client_id }</code> en MongoDB es la protección clave contra BOLA (Broken Object Level Authorization). Si el cliente A intenta acceder a una notificación del cliente B adivinando el ID, recibe un <code>404 Not Found</code> — no un 403, para no revelar que el recurso existe.
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── TELEMETRÍA ── -->
+  <section id="telemetria">
+    <h2>Telemetría</h2>
+    <p>
+      El enunciado exige que el sistema sea <strong>observable en tiempo casi real</strong>
+      para que el equipo de monitoreo detecte desviaciones de comportamiento y responda
+      rápidamente a reclamos de clientes. La telemetría se divide en dos pilares:
+      <strong>métricas</strong> y <strong>logs</strong>.
+    </p>
+
+    <div class="diagram-card" style="padding:20px">
+      <div class="diagram-label">Flujo de telemetría</div>
+      <div class="mermaid">
+flowchart LR
+    subgraph App["Notification Service"]
+        M["Micrometer\n(métricas)"]
+        L["Logback\n(logs JSON)"]
+    end
+
+    M -->|"scrape cada 15s"| P["Prometheus"]
+    P --> G["Grafana\nDashboards + Alertas"]
+    L -->|"stdout"| C["Consola / Log Aggregator"]
+    C -.->|"futuro: Loki"| G
+      </div>
+    </div>
+
+    <!-- Métricas -->
+    <div id="telemetria-metricas">
+      <h3>Métricas — Micrometer + Prometheus + Grafana</h3>
+
+      <h3>¿Qué es el MeterRegistry?</h3>
+      <p>
+        El <code>MeterRegistry</code> es el <strong>registro central de métricas</strong>
+        de Micrometer. Es el objeto que recibe todas las mediciones de la aplicación,
+        las acumula en memoria y las expone para que Prometheus las consulte.
+      </p>
+      <p>
+        Spring Boot lo crea y configura automáticamente cuando detecta
+        <code>spring-boot-starter-actuator</code> y <code>micrometer-registry-prometheus</code>
+        en el proyecto. No requiere ninguna configuración adicional — solo se inyecta
+        en la clase que lo necesita:
+      </p>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Uso del MeterRegistry en el código</div>
+        <pre style="margin:0;font-size:12px"><code>@RequiredArgsConstructor
+public class DeliverWebhookUseCaseImpl {
+
+    private final MeterRegistry meterRegistry; // Spring lo inyecta automáticamente
+
+    // Counter — cuenta eventos acumulados
+    meterRegistry.counter("notifications.delivered.total").increment();
+
+    // Timer — mide duración de operaciones
+    meterRegistry.timer("webhook.response.latency")
+                 .record(durationMs, TimeUnit.MILLISECONDS);
+
+    // Distribution Summary — registra valores numéricos
+    meterRegistry.summary("notifications.retry.count").record(attempt);
+}</code></pre>
+      </div>
+
+      <h3>¿Cómo llegan las métricas a Grafana?</h3>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Flujo de métricas</div>
+        <div class="mermaid">
+flowchart LR
+    A["MeterRegistry\n(en memoria)"] -->|"acumula valores"| B["actuator/prometheus\n(endpoint HTTP)"]
+    B -->|"scrape cada 15s"| C["Prometheus\n(base de datos de métricas)"]
+    C -->|"query"| D["Grafana\n(dashboards + alertas)"]
+        </div>
+      </div>
+
+      <div class="callout">
+        El <code>MeterRegistry</code> actúa como intermediario — la aplicación le reporta
+        mediciones y él las expone en <code>/actuator/prometheus</code> en el formato
+        que Prometheus entiende. Prometheus almacena el histórico y Grafana lo visualiza.
+      </div>
+
+      <p>
+        Spring Boot expone automáticamente las métricas en
+        <code>GET /actuator/prometheus</code>. Prometheus hace scraping de ese
+        endpoint cada 15 segundos y Grafana las grafica en dashboards en tiempo real.
+      </p>
+
+      <p><strong>Métricas custom implementadas:</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Métrica</th><th>Tipo</th><th>Cuándo se registra</th><th>Para qué sirve</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>notifications.delivered.total</code></td>
+              <td>Counter</td>
+              <td>Webhook responde 2xx</td>
+              <td>Tasa de entregas exitosas — métrica de salud del sistema</td>
+            </tr>
+            <tr>
+              <td><code>notifications.failed.total</code></td>
+              <td>Counter</td>
+              <td>Fallo definitivo (4xx o reintentos agotados)</td>
+              <td>Detectar problemas con el webhook endpoint</td>
+            </tr>
+            <tr>
+              <td><code>notifications.dlq.total</code></td>
+              <td>Counter</td>
+              <td>Evento publicado en el DLQ</td>
+              <td>Alerta cuando se acumulan eventos fallidos</td>
+            </tr>
+            <tr>
+              <td><code>notifications.retry.count</code></td>
+              <td>Distribution Summary</td>
+              <td>Cada reintento</td>
+              <td>Detectar si el webhook está siendo inestable (muchos reintentos)</td>
+            </tr>
+            <tr>
+              <td><code>webhook.response.latency</code></td>
+              <td>Timer</td>
+              <td>Cada llamada al webhook</td>
+              <td>Detectar degradación de performance del webhook endpoint</td>
+            </tr>
+            <tr>
+              <td><code>notifications.replay.total</code></td>
+              <td>Counter</td>
+              <td>Cliente solicita un replay</td>
+              <td>Medir cuántos clientes están usando el replay — señal de fallos frecuentes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Alertas recomendadas en Grafana:</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Alerta</th><th>Condición</th><th>Qué indica</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DLQ creciendo</strong></td>
+              <td><code>notifications.dlq.total</code> aumenta más de 10 en 5 minutos</td>
+              <td>Patrón de fallos — posible problema con el webhook o bug en el código</td>
+            </tr>
+            <tr>
+              <td><strong>Alta tasa de fallos</strong></td>
+              <td><code>failed / (delivered + failed)</code> &gt; 20%</td>
+              <td>El webhook endpoint podría estar caído o rechazando requests</td>
+            </tr>
+            <tr>
+              <td><strong>Latencia alta</strong></td>
+              <td><code>webhook.response.latency</code> P99 &gt; 5s</td>
+              <td>El webhook está respondiendo lento — riesgo de timeouts masivos</td>
+            </tr>
+            <tr>
+              <td><strong>Kafka lag alto</strong></td>
+              <td>Consumer lag &gt; 1000 mensajes</td>
+              <td>El Delivery Worker no está procesando a la velocidad que llegan los eventos</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div id="telemetria-logs">
+      <h3>Logs estructurados — Logback + JSON</h3>
+      <p>
+        Los logs se emiten en formato <strong>JSON estructurado</strong> en producción,
+        lo que permite que herramientas de análisis los indexen y consulten por campos
+        específicos como <code>eventId</code>, <code>clientId</code> o <code>status</code>.
+      </p>
+
+      <h3>¿Qué hace el logback-spring.xml?</h3>
+      <p>
+        Define <strong>cómo y dónde</strong> se escriben los logs según el entorno.
+        No cambia qué se loggea — cambia el formato de salida:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Perfil</th><th>Formato</th><th>Para qué</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>local / dev</code></td>
+              <td>Texto legible en consola<br/><code>10:30:22 INFO  Entrega exitosa — eventId=EVT001</code></td>
+              <td>Fácil de leer mientras desarrollas</td>
+            </tr>
+            <tr>
+              <td><code>prod</code></td>
+              <td>JSON estructurado<br/><code>{"level":"INFO","message":"Entrega exitosa","eventId":"EVT001"}</code></td>
+              <td>Indexable por herramientas de análisis de logs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>¿Qué hacen los StructuredArguments?</h3>
+      <p>
+        El <code>logback-spring.xml</code> define el contenedor JSON, pero sin
+        <code>StructuredArguments</code> todos los datos quedan mezclados en el campo
+        <code>message</code>. Con <code>StructuredArguments.kv()</code> cada campo
+        tiene su propia clave en el JSON:
+      </p>
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Sin vs Con StructuredArguments</div>
+        <pre style="margin:0;font-size:12px"><code>// ❌ Sin StructuredArguments — todo en "message"
+log.info("Entrega exitosa — eventId={} clientId={}", event.getEventId(), event.getClientId());
+// → { "message": "Entrega exitosa — eventId=EVT001 clientId=CLIENT001" }
+//   No se puede filtrar por eventId
+
+// ✅ Con StructuredArguments — campos separados
+log.info("Entrega exitosa", kv("eventId", event.getEventId()), kv("clientId", event.getClientId()));
+// → { "message": "Entrega exitosa", "eventId": "EVT001", "clientId": "CLIENT001" }
+//   Se puede filtrar: clientId="CLIENT001" AND level="ERROR"</code></pre>
+      </div>
+
+      <p><strong>Ejemplo de log de entrega exitosa:</strong></p>
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Log JSON — entrega exitosa</div>
+        <pre style="margin:0;font-size:12px"><code>{
+  "timestamp": "2024-03-15T09:30:22Z",
+  "level": "INFO",
+  "app": "notification-service",
+  "message": "Entrega exitosa",
+  "eventId": "EVT001",
+  "clientId": "CLIENT001",
+  "statusCode": 200,
+  "intento": 1,
+  "duracionMs": 245
+}</code></pre>
+      </div>
+
+      <p><strong>Eventos clave registrados en logs:</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Momento</th><th>Nivel</th><th>Campos clave</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Evento consumido de Kafka</td><td><code>INFO</code></td><td>topic, partition, offset, key</td></tr>
+            <tr><td>Inicio de entrega</td><td><code>INFO</code></td><td>eventId, clientId, eventType, isReplay</td></tr>
+            <tr><td>Evento descartado (duplicado / sin suscripción)</td><td><code>INFO</code></td><td>eventId, clientId, motivo</td></tr>
+            <tr><td>Cada intento al webhook</td><td><code>INFO</code></td><td>eventId, intento, webhookUrl</td></tr>
+            <tr><td>Entrega exitosa</td><td><code>INFO</code></td><td>eventId, clientId, statusCode, duracionMs</td></tr>
+            <tr><td>Reintento por error recuperable</td><td><code>WARN</code></td><td>eventId, statusCode, waitMs, intento</td></tr>
+            <tr><td>Error no recuperable — DLQ</td><td><code>ERROR</code></td><td>eventId, clientId, statusCode, motivo</td></tr>
+            <tr><td>Reintentos agotados — DLQ</td><td><code>ERROR</code></td><td>eventId, clientId, intentos</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        Los logs en formato JSON permiten que el equipo de soporte busque instantáneamente
+        todas las notificaciones de un cliente con un query como
+        <code>clientId="CLIENT001" AND level="ERROR"</code> — sin necesidad de revisar
+        archivos de texto línea por línea.
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── ESCALABILIDAD ── -->
+  <section id="escalabilidad">
+    <h2>Escalabilidad</h2>
+    <p>
+      El sistema está diseñado para escalar horizontalmente de forma independiente
+      en cada uno de sus componentes. La clave es que tanto el Delivery Worker como
+      la Self-Service API son <strong>servicios stateless</strong> — no guardan estado
+      en memoria entre operaciones, por lo que se pueden agregar o quitar instancias
+      sin coordinación entre ellas.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Componente</th><th>Cómo escala</th><th>Métrica de trigger</th><th>Límite</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Delivery Worker</strong></td>
+            <td>Kubernetes agrega pods. Kafka redistribuye particiones automáticamente entre los nuevos consumers del grupo</td>
+            <td>Kafka consumer lag — si los eventos se acumulan más rápido de lo que se procesan</td>
+            <td>Número de particiones del topic — máximo un consumer por partición</td>
+          </tr>
+          <tr>
+            <td><strong>Self-Service API</strong></td>
+            <td>Kubernetes agrega pods. El load balancer distribuye el tráfico HTTP entre todas las instancias</td>
+            <td>CPU o número de requests concurrentes por encima del umbral configurado</td>
+            <td>Sin límite práctico — stateless, cualquier pod atiende cualquier request</td>
+          </tr>
+          <tr>
+            <td><strong>MongoDB</strong></td>
+            <td>Sharding horizontal por <code>client_id</code>. Cada shard almacena los datos de un subconjunto de clientes</td>
+            <td>Tamaño de colección, IOPS o latencia de queries por encima del umbral</td>
+            <td>Sin límite práctico — se agregan shards según la necesidad</td>
+          </tr>
+          <tr>
+            <td><strong>Kafka</strong></td>
+            <td>Se incrementa el número de particiones del topic. Kafka redistribuye las particiones entre los consumers activos</td>
+            <td>Throughput de publicación — si los productores publican más rápido de lo que Kafka puede gestionar</td>
+            <td>Sin límite práctico con un cluster correctamente dimensionado</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Delivery Worker — escala con Kafka consumer groups</h3>
+    <p>
+      Kafka distribuye las particiones del topic entre los pods del consumer group.
+      Cada partición es procesada por exactamente un consumer a la vez, garantizando
+      que un evento no se procese en paralelo por dos pods distintos.
+    </p>
+
+    <div class="diagram-card">
+      <div class="diagram-label">Distribución de particiones por pods</div>
+      <div class="mermaid">
+flowchart LR
+    subgraph Kafka["Kafka — platform.events"]
+        P0["Partición 0"]
+        P1["Partición 1"]
+        P2["Partición 2"]
+        P3["Partición 3"]
+    end
+
+    subgraph Workers["Delivery Worker — Consumer Group"]
+        W1["Pod 1"]
+        W2["Pod 2"]
+        W3["Pod 3"]
+        W4["Pod 4"]
+    end
+
+    P0 --> W1
+    P1 --> W2
+    P2 --> W3
+    P3 --> W4
+      </div>
+    </div>
+
+    <div class="callout">
+      Si el Kafka lag crece, Kubernetes HPA agrega un Pod 5. Kafka detecta el nuevo consumer en el grupo y le reasigna una partición automáticamente — sin configuración manual.
+    </div>
+
+    <h3>Self-Service API — stateless con load balancer</h3>
+    <p>
+      La API no guarda ningún estado en memoria entre requests. Toda la persistencia
+      va a MongoDB. Esto permite que cualquier pod atienda cualquier request sin
+      importar cuál pod atendió el request anterior del mismo cliente.
+    </p>
+
+    <div class="diagram-card">
+      <div class="diagram-label">Distribución de tráfico HTTP</div>
+      <div class="mermaid">
+flowchart LR
+    C["Cliente"] --> LB["Load Balancer"]
+
+    subgraph API["Self-Service API — Pods"]
+        A1["Pod 1"]
+        A2["Pod 2"]
+        A3["Pod 3"]
+    end
+
+    subgraph DB["MongoDB"]
+        M["notification_events"]
+    end
+
+    LB --> A1
+    LB --> A2
+    LB --> A3
+    A1 --> M
+    A2 --> M
+    A3 --> M
+      </div>
+    </div>
+
+    <h3>MongoDB — sharding por client_id</h3>
+    <p>
+      Con sharding, los documentos se distribuyen entre múltiples servidores
+      usando <code>client_id</code> como shard key. Las queries que incluyen
+      <code>client_id</code> en el filtro van directamente al shard correcto
+      sin escanear los demás.
+    </p>
+
+    <div class="diagram-card">
+      <div class="diagram-label">Sharding por client_id</div>
+      <div class="mermaid">
+flowchart LR
+    Q["Query\n{ client_id: 'A' }"] --> R["MongoDB Router\nmongos"]
+
+    subgraph Shards["Shards"]
+        S1["Shard 1\nclient_id: A-F"]
+        S2["Shard 2\nclient_id: G-M"]
+        S3["Shard 3\nclient_id: N-Z"]
+    end
+
+    R --> S1
+      </div>
+    </div>
+
+    <div class="callout">
+      El <code>client_id</code> es una shard key natural para este sistema — todas las queries de la Self-Service API y del Delivery Worker incluyen <code>client_id</code> en el filtro, lo que garantiza que el router siempre dirija la query al shard correcto sin scatter-gather.
+    </div>
+
+  </section>
+
+  <!-- ── OWASP ── -->
+  <section id="owasp">
+    <h2>Vulnerabilidades OWASP Top 10</h2>
+    <p>
+      La API de Cobre es consumida públicamente a través de internet. A continuación
+      se identifican las vulnerabilidades del OWASP Top 10 más relevantes para este
+      sistema y las medidas de mitigación implementadas en el diseño.
+    </p>
+
+    <div class="callout">
+      El análisis de vulnerabilidades se apoya en el <strong>diagrama de confianza</strong>
+      del sistema. Cada vulnerabilidad está asociada a una zona específica — la mayoría
+      ocurre en la frontera entre internet y la Self-Service API, que es el único
+      punto de entrada pública del sistema.
+    </div>
+
+    <!-- A01 -->
+    <div id="owasp-a01">
+      <div class="level-badge" style="margin-top:32px"><span style="background:#c0392b">A01</span> Broken Access Control</div>
+      <h3>¿Qué es?</h3>
+      <p>
+        Las vulnerabilidades de control de acceso ocurren cuando un usuario puede
+        actuar fuera de sus permisos. En APIs REST el caso más común es
+        <strong>BOLA (Broken Object Level Authorization)</strong> — también conocido
+        como IDOR (Insecure Direct Object Reference): un usuario accede a recursos
+        de otro usuario adivinando o modificando el identificador del objeto.
+      </p>
+
+      <h3>¿Cómo impacta esta API?</h3>
+      <p>
+        La Self-Service API expone endpoints que reciben un <code>notification_event_id</code>
+        en la URL. Sin protección adecuada, un cliente podría acceder a las notificaciones
+        de otro cliente simplemente cambiando el ID:
+      </p>
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Escenario de ataque — BOLA</div>
+        <div class="mermaid">
+sequenceDiagram
+    participant A as Cliente A (atacante)
+    participant API as Self-Service API
+    participant DB as MongoDB
+
+    Note over A: Conoce su propio ID: abc-123
+    Note over A: Adivina ID de otro cliente: xyz-789
+
+    A->>API: GET /notification_events/xyz-789
+    Note over API: Sin proteccion BOLA
+    API->>DB: findById("xyz-789")
+    DB-->>API: NotificationEvent del Cliente B
+    API-->>A: 200 OK con datos del Cliente B
+        </div>
+      </div>
+
+      <h3>Mitigación implementada</h3>
+      <p>
+        Todas las queries a MongoDB incluyen <strong>siempre</strong> el <code>client_id</code>
+        extraído del JWT junto al ID del recurso. El cliente nunca controla su propio
+        <code>client_id</code> — viene del token validado en el servidor.
+      </p>
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Flujo con protección BOLA</div>
+        <div class="mermaid">
+sequenceDiagram
+    participant A as Cliente A (atacante)
+    participant JWT as Auth Filter
+    participant API as Self-Service API
+    participant DB as MongoDB
+
+    A->>API: GET /notification_events/xyz-789
+    API->>JWT: validar token
+    JWT-->>API: client_id = "cliente-A"
+
+    API->>DB: findById("xyz-789", client_id="cliente-A")
+    Note right of DB: { _id: "xyz-789",<br/>client_id: "cliente-A" }
+    DB-->>API: null (no pertenece al cliente A)
+    API-->>A: 404 Not Found
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr><th>Medida</th><th>Implementación</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Double filter en MongoDB</strong></td>
+              <td><code>{ _id: id, client_id: client_id }</code> — el <code>client_id</code> siempre viene del JWT, nunca del request</td>
+            </tr>
+            <tr>
+              <td><strong>404 en lugar de 403</strong></td>
+              <td>Si el recurso no pertenece al cliente autenticado, se retorna <code>404 Not Found</code> — no se revela que el recurso existe</td>
+            </tr>
+            <tr>
+              <td><strong>JWT en el servidor</strong></td>
+              <td>El <code>client_id</code> se extrae del token firmado en el servidor. El cliente no puede manipularlo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- A07 -->
+    <div id="owasp-a07">
+      <div class="level-badge" style="margin-top:40px"><span style="background:#e86c1a">A07</span> Identification and Authentication Failures</div>
+      <h3>¿Qué es?</h3>
+      <p>
+        Ocurre cuando el sistema no verifica correctamente la identidad del usuario.
+        Incluye ausencia de autenticación, tokens sin expiración, validación débil
+        de firmas o uso de credenciales por defecto.
+      </p>
+
+      <h3>¿Cómo impacta esta API?</h3>
+      <p>
+        La Self-Service API es pública — accesible desde internet. Sin autenticación
+        robusta, cualquier persona podría:
+      </p>
+      <ul>
+        <li>Consultar notificaciones de cualquier cliente</li>
+        <li>Solicitar replays masivos generando carga innecesaria en el sistema</li>
+        <li>Usar tokens expirados o manipulados para suplantar identidad</li>
+      </ul>
+
+      <h3>Mitigación implementada</h3>
+
+      <div class="table-wrap" style="margin-top:12px">
+        <table>
+          <thead><tr><th>Medida</th><th>Implementación</th><th>Por qué</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>OAuth2 + JWT</strong></td>
+              <td>Todos los endpoints requieren un Bearer token válido en el header <code>Authorization</code></td>
+              <td>Estándar de industria. Sin token válido → <code>401 Unauthorized</code></td>
+            </tr>
+            <tr>
+              <td><strong>Validación de firma</strong></td>
+              <td>El JWT se verifica contra la clave pública del servidor de autenticación de Cobre</td>
+              <td>Previene el uso de tokens forjados o manipulados</td>
+            </tr>
+            <tr>
+              <td><strong>Expiración del token</strong></td>
+              <td>Los tokens tienen un tiempo de vida corto. Tokens expirados son rechazados con <code>401</code></td>
+              <td>Limita la ventana de tiempo en que un token robado puede ser usado</td>
+            </tr>
+            <tr>
+              <td><strong>client_id en claims</strong></td>
+              <td>El <code>client_id</code> se incluye como claim en el JWT y se extrae en el servidor en cada request</td>
+              <td>Vincula cada operación al cliente autenticado — base de la protección BOLA</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="diagram-card" style="padding:20px; margin-top:16px">
+        <div class="diagram-label">Flujo de autenticación JWT</div>
+        <div class="mermaid">
+sequenceDiagram
+    participant C as Cliente
+    participant AUTH as Auth Server (Cobre)
+    participant API as Self-Service API
+
+    C->>AUTH: autenticarse con credenciales
+    AUTH-->>C: JWT token firmado
+    Note right of C: { client_id, exp, iat }<br/>firmado con clave privada
+
+    C->>API: GET /notification_events
+    Note right of C: Authorization: Bearer token
+
+    API->>API: verificar firma del token
+    API->>API: verificar expiracion
+    API->>API: extraer client_id del claim
+
+    alt token invalido o expirado
+        API-->>C: 401 Unauthorized
+    else token valido
+        API-->>C: 200 OK con notificaciones del cliente
+    end
+        </div>
+      </div>
+
+      <div class="callout">
+        La combinación de A01 y A07 es crítica: A07 garantiza que solo usuarios
+        autenticados acceden a la API, y A01 garantiza que cada usuario solo
+        accede a sus propios recursos. Sin ambas capas, la protección es incompleta.
+      </div>
+    </div>
+
+    <!-- A10 -->
+    <div id="owasp-a10">
+      <div class="level-badge" style="margin-top:40px"><span style="background:#7b1fa2">A10</span> Server Side Request Forgery (SSRF)</div>
+      <h3>¿Qué es?</h3>
+      <p>
+        Ocurre cuando un atacante logra que el servidor haga peticiones HTTP a
+        destinos arbitrarios en su nombre. El servidor actúa como intermediario
+        involuntario, permitiendo acceder a recursos internos que normalmente
+        no son accesibles desde internet.
+      </p>
+
+      <h3>¿Cómo impacta esta solución?</h3>
+      <p>
+        El Delivery Worker recibe una URL de webhook y hace una llamada HTTP a esa URL.
+        Si un atacante registra una URL que apunta a servicios internos de Cobre,
+        el Worker los llamaría desde dentro de la red interna — saltándose todos
+        los controles de acceso externos:
+      </p>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Escenario de ataque SSRF</div>
+        <div class="mermaid">
+sequenceDiagram
+    participant A as Atacante
+    participant W as Delivery Worker
+    participant I as Servicio Interno Cobre
+
+    Note over A: Registra webhook URL maliciosa
+    Note over A: webhookUrl = http://internal-db:8080/admin/drop
+
+    A->>W: evento generado con webhookUrl maliciosa
+    W->>I: POST http://internal-db:8080/admin/drop
+    Note over I: El Worker llama al servicio interno<br/>desde dentro de la red privada
+    I-->>W: 200 OK (daño causado)
+        </div>
+      </div>
+
+      <h3>¿Cómo solucionarlo?</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Medida</th><th>Implementación</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Validar la URL antes de llamar</strong></td>
+              <td>Resolver el hostname de la URL y verificar que la IP no pertenezca a rangos privados: <code>10.x.x.x</code>, <code>172.16-31.x.x</code>, <code>192.168.x.x</code>, <code>127.x.x.x</code></td>
+            </tr>
+            <tr>
+              <td><strong>Allowlist de dominios</strong></td>
+              <td>Solo permitir URLs que pertenezcan a dominios previamente aprobados por Cobre. Rechazar cualquier URL fuera de la lista.</td>
+            </tr>
+            <tr>
+              <td><strong>Segmentación de red</strong></td>
+              <td>El Delivery Worker no debe tener acceso a servicios internos críticos. Aplicar Network Policies en Kubernetes para limitar qué endpoints puede alcanzar.</td>
+            </tr>
+            <tr>
+              <td><strong>Deshabilitar redirecciones</strong></td>
+              <td>Configurar WebClient para no seguir redirecciones HTTP automáticamente — evita que una URL válida redirija a un destino interno.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        Esta vulnerabilidad es especialmente crítica porque el Delivery Worker vive en la red interna de Cobre con acceso a servicios que no están expuestos a internet. Una URL maliciosa podría explotar ese acceso privilegiado.
+      </div>
+    </div>
+
+    <!-- A05 -->
+    <div id="owasp-a05">
+      <div class="level-badge" style="margin-top:40px"><span style="background:#1e8a4a">A05</span> Security Misconfiguration</div>
+      <h3>¿Qué es?</h3>
+      <p>
+        Ocurre cuando el sistema está mal configurado, dejando expuestos componentes,
+        endpoints o información que no debería ser accesible. Es una de las
+        vulnerabilidades más comunes porque puede ocurrir en cualquier capa del sistema.
+      </p>
+
+      <h3>¿Cómo impacta esta solución?</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Punto de exposición</th><th>Riesgo</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Actuator expuesto públicamente</strong></td>
+              <td><code>/actuator/prometheus</code> expone métricas internas del sistema. Un atacante puede conocer el volumen de eventos, tasas de error y comportamiento del sistema.</td>
+            </tr>
+            <tr>
+              <td><strong>MongoDB sin autenticación</strong></td>
+              <td>En el ambiente de desarrollo, MongoDB corre sin usuario ni contraseña. Si el puerto 27017 es accesible, cualquiera puede leer o modificar los datos.</td>
+            </tr>
+            <tr>
+              <td><strong>Kafka sin autenticación</strong></td>
+              <td>Sin SASL/SSL configurado, cualquier proceso en la red puede publicar en <code>platform.events</code> o consumir mensajes del DLQ.</td>
+            </tr>
+            <tr>
+              <td><strong>API sin HTTPS</strong></td>
+              <td>La Self-Service API corre en HTTP. Los datos del cliente (notificaciones, clientId) viajan en texto plano.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>¿Cómo solucionarlo?</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Punto</th><th>Solución</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Actuator</strong></td>
+              <td>Exponer solo en red interna. Configurar <code>management.server.port=8081</code> en un puerto separado que no sea accesible desde internet.</td>
+            </tr>
+            <tr>
+              <td><strong>MongoDB</strong></td>
+              <td>Habilitar autenticación con usuario y contraseña. Usar variables de entorno o un gestor de secretos (Vault) para las credenciales.</td>
+            </tr>
+            <tr>
+              <td><strong>Kafka</strong></td>
+              <td>Configurar SASL/SSL para autenticación y cifrado. Usar ACLs para que solo el Delivery Worker pueda consumir de <code>platform.events</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>HTTPS</strong></td>
+              <td>Terminar TLS en el API Gateway o Load Balancer antes de la Self-Service API. Forzar HTTPS con HSTS header.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        La security misconfiguration es la vulnerabilidad más fácil de introducir y la más fácil de prevenir. La mayoría de estos puntos se resuelven con configuración — no requieren cambios en el código.
+      </div>
+    </div>
+
+    <!-- A03 -->
+    <div id="owasp-a03">
+      <div class="level-badge" style="margin-top:40px"><span style="background:#0277bd">A03</span> Injection — NoSQL Injection</div>
+      <h3>¿Qué es?</h3>
+      <p>
+        Los ataques de inyección ocurren cuando datos no confiables son enviados
+        como parte de un comando o query. En APIs que usan MongoDB, el riesgo es
+        <strong>NoSQL Injection</strong> — manipular los parámetros de una query
+        para alterar su comportamiento o acceder a datos no autorizados.
+      </p>
+
+      <h3>¿Cómo impacta esta API?</h3>
+      <p>
+        Los endpoints de la Self-Service API reciben parámetros como <code>status</code>
+        y <code>from</code> que se usan para filtrar documentos en MongoDB.
+        Sin validación adecuada, un atacante podría intentar inyectar operadores
+        de MongoDB:
+      </p>
+
+      <div class="diagram-card" style="padding:20px">
+        <div class="diagram-label">Intento de NoSQL Injection</div>
+        <pre style="margin:0;font-size:12px"><code>// Intento de ataque — parámetro status manipulado
+GET /notification_events?status[$ne]=DELIVERED
+
+// Sin protección, la query MongoDB quedaría:
+{ client_id: "CLIENT001", status: { $ne: "DELIVERED" } }
+// → Retorna TODAS las notificaciones que NO son DELIVERED
+// → El atacante obtiene datos de estados que no debería ver</code></pre>
+      </div>
+
+      <h3>¿Cómo solucionarlo?</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Medida</th><th>Implementación</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Tipos fuertemente tipados</strong></td>
+              <td>El parámetro <code>status</code> es del tipo <code>DeliveryStatus</code> (enum). Spring MVC rechaza automáticamente cualquier valor que no sea <code>PENDING</code>, <code>DELIVERED</code> o <code>FAILED</code> con un <code>400 Bad Request</code>. Un operador como <code>$ne</code> es rechazado antes de llegar al repositorio.</td>
+            </tr>
+            <tr>
+              <td><strong>Spring Data MongoDB</strong></td>
+              <td>Las queries generadas por Spring Data usan parámetros nombrados — nunca concatenan strings directamente en la query. Esto previene la inyección a nivel de framework.</td>
+            </tr>
+            <tr>
+              <td><strong>Validación de entrada</strong></td>
+              <td>Agregar <code>@Valid</code> y <code>@Pattern</code> en los parámetros del controller para rechazar valores inesperados antes de que lleguen al repositorio.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout green">
+        En esta implementación, A03 tiene <strong>bajo riesgo</strong> gracias a los tipos fuertemente tipados de Java y Spring Data MongoDB. Sin embargo, es importante documentarlo porque si algún parámetro se recibiera como <code>String</code> genérico y se concatenara en una query, el riesgo sería alto.
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    fontSize: 13,
+    c4: {
+      diagramMarginX: 30,
+      diagramMarginY: 30,
+      personFontSize: 12,
+      personFontFamily: 'Segoe UI, sans-serif',
+      containerFontSize: 12,
+      componentFontSize: 11,
+      useMaxWidth: true
+    }
+  });
+
+  // Lightbox
+  function openLightbox(img) {
+    document.getElementById('lightbox-img').src = img.src;
+    document.getElementById('lightbox').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // Hamburger toggle
+  const hamburger = document.getElementById('hamburger');
+  const sidebar   = document.getElementById('sidebar');
+  const overlay   = document.getElementById('overlay');
+
+  hamburger.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('active');
+  });
+
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('active');
+  });
+
+  // Cerrar sidebar al hacer click en un link (mobile)
+  sidebar.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+    });
+  });
+</script>
+
+</body>
+</html>

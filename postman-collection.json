@@ -1,0 +1,189 @@
+{
+  "info": {
+    "name": "Cobre - Notification Service API",
+    "description": "Self-Service API para consulta y reenvío de notificaciones de eventos",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "CLIENT001",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string",
+      "description": "ID de MongoDB de la notificación (se obtiene del GET /notification_events)"
+    }
+  ],
+  "item": [
+    {
+      "name": "Notification Events",
+      "item": [
+        {
+          "name": "GET /notification_events - Listar todas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "description": "ID del cliente (en producción vendría del JWT)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notification_events?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification_events"],
+              "query": [
+                { "key": "page", "value": "0", "description": "Número de página (base 0)" },
+                { "key": "size", "value": "20", "description": "Tamaño de página" },
+                { "key": "status", "value": "", "description": "Filtro: PENDING | DELIVERED | FAILED", "disabled": true },
+                { "key": "from", "value": "", "description": "Filtro fecha desde (ISO 8601): 2024-01-01T00:00:00Z", "disabled": true }
+              ]
+            },
+            "description": "Retorna lista paginada de notificaciones del cliente. Filtros opcionales: status y from."
+          }
+        },
+        {
+          "name": "GET /notification_events - Filtrar por FAILED",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notification_events?status=FAILED&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification_events"],
+              "query": [
+                { "key": "status", "value": "FAILED" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            },
+            "description": "Filtra notificaciones con status FAILED — útil para identificar cuáles necesitan replay."
+          }
+        },
+        {
+          "name": "GET /notification_events - Filtrar por DELIVERED",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notification_events?status=DELIVERED&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification_events"],
+              "query": [
+                { "key": "status", "value": "DELIVERED" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /notification_events - Filtrar por fecha",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notification_events?from=2024-03-15T00:00:00Z&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification_events"],
+              "query": [
+                { "key": "from", "value": "2024-03-15T00:00:00Z" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /notification_events/:id - Obtener detalle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notification_events/{{notificationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification_events", "{{notificationId}}"]
+            },
+            "description": "Obtiene el detalle de una notificación específica. Retorna 404 si no existe o no pertenece al cliente."
+          }
+        },
+        {
+          "name": "POST /notification_events/:id/replay - Reenviar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notification_events/{{notificationId}}/replay",
+              "host": ["{{baseUrl}}"],
+              "path": ["notification_events", "{{notificationId}}", "replay"]
+            },
+            "description": "Reenvía una notificación con status=FAILED. Retorna:\n- 202 Accepted: replay publicado en Kafka\n- 404 Not Found: notificación no existe\n- 409 Conflict: status no es FAILED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health & Metrics",
+      "item": [
+        {
+          "name": "GET /actuator/health",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "health"]
+            },
+            "description": "Estado de salud de la aplicación y sus dependencias (MongoDB, Kafka)."
+          }
+        },
+        {
+          "name": "GET /actuator/prometheus",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/actuator/prometheus",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "prometheus"]
+            },
+            "description": "Métricas en formato Prometheus. Buscar: notifications_delivered_total, notifications_failed_total, webhook_response_latency."
+          }
+        }
+      ]
+    }
+  ]
+}
