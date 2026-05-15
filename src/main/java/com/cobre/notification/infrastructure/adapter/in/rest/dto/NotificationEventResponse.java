@@ -1,11 +1,13 @@
 package com.cobre.notification.infrastructure.adapter.in.rest.dto;
 
+import com.cobre.notification.domain.model.DeliveryAttempt;
 import com.cobre.notification.domain.model.DeliveryStatus;
 import com.cobre.notification.domain.model.NotificationEvent;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.List;
 
 @Getter
 @Builder
@@ -22,6 +24,7 @@ public class NotificationEventResponse {
     private final String failureReason;
     private final String webhookResponse;
     private final boolean replay;
+    private final List<DeliveryAttempt> attempts;
     private final Instant createdAt;
     private final Instant updatedAt;
     private final Instant deliveredAt;
@@ -39,6 +42,7 @@ public class NotificationEventResponse {
                 .failureReason(event.getFailureReason())
                 .webhookResponse(event.getWebhookResponse())
                 .replay(event.isReplay())
+                .attempts(event.getAttempts())
                 .createdAt(event.getCreatedAt())
                 .updatedAt(event.getUpdatedAt())
                 .deliveredAt(event.getDeliveredAt())

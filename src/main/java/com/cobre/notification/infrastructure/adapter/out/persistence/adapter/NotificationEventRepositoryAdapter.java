@@ -3,6 +3,8 @@ package com.cobre.notification.infrastructure.adapter.out.persistence.adapter;
 import com.cobre.notification.domain.model.DeliveryStatus;
 import com.cobre.notification.domain.model.NotificationEvent;
 import com.cobre.notification.domain.port.out.NotificationEventRepository;
+import com.cobre.notification.domain.model.DeliveryAttempt;
+import com.cobre.notification.infrastructure.adapter.out.persistence.document.DeliveryAttemptDocument;
 import com.cobre.notification.infrastructure.adapter.out.persistence.document.NotificationEventDocument;
 import com.cobre.notification.infrastructure.adapter.out.persistence.repository.NotificationEventMongoRepository;
 import lombok.RequiredArgsConstructor;
@@ -79,6 +81,7 @@ public class NotificationEventRepositoryAdapter implements NotificationEventRepo
                 .failureReason(event.getFailureReason())
                 .webhookResponse(event.getWebhookResponse())
                 .replay(event.isReplay())
+                .attempts(event.getAttempts().stream().map(this::toAttemptDocument).toList())
                 .createdAt(event.getCreatedAt())
                 .updatedAt(event.getUpdatedAt())
                 .deliveredAt(event.getDeliveredAt())
@@ -98,9 +101,37 @@ public class NotificationEventRepositoryAdapter implements NotificationEventRepo
                 .failureReason(doc.getFailureReason())
                 .webhookResponse(doc.getWebhookResponse())
                 .replay(doc.isReplay())
+                .attempts(doc.getAttempts() == null ? new java.util.ArrayList<>() :
+                        doc.getAttempts().stream().map(this::toAttemptDomain).toList())
                 .createdAt(doc.getCreatedAt())
                 .updatedAt(doc.getUpdatedAt())
                 .deliveredAt(doc.getDeliveredAt())
+                .build();
+    }
+
+    private DeliveryAttemptDocument toAttemptDocument(DeliveryAttempt attempt) {
+        return DeliveryAttemptDocument.builder()
+                .attemptNumber(attempt.getAttemptNumber())
+                .type(attempt.getType())
+                .retryCount(attempt.getRetryCount())
+                .result(attempt.getResult())
+                .httpStatusCode(attempt.getHttpStatusCode())
+                .failureReason(attempt.getFailureReason())
+                .webhookResponse(attempt.getWebhookResponse())
+                .finishedAt(attempt.getFinishedAt())
+                .build();
+    }
+
+    private DeliveryAttempt toAttemptDomain(DeliveryAttemptDocument doc) {
+        return DeliveryAttempt.builder()
+                .attemptNumber(doc.getAttemptNumber())
+                .type(doc.getType())
+                .retryCount(doc.getRetryCount())
+                .result(doc.getResult())
+                .httpStatusCode(doc.getHttpStatusCode())
+                .failureReason(doc.getFailureReason())
+                .webhookResponse(doc.getWebhookResponse())
+                .finishedAt(doc.getFinishedAt())
                 .build();
     }
 }

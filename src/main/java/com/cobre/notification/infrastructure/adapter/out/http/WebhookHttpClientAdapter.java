@@ -1,5 +1,6 @@
 package com.cobre.notification.infrastructure.adapter.out.http;
 
+import com.cobre.notification.domain.model.WebhookResult;
 import com.cobre.notification.domain.port.out.WebhookClientPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

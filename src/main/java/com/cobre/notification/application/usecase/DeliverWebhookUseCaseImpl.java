@@ -117,7 +117,7 @@ public class DeliverWebhookUseCaseImpl implements DeliverWebhookUseCase {
                     .record(durationMs, TimeUnit.MILLISECONDS);
 
             if (result.success()) {
-                var delivered = notificationRepo.save(event.markAsDelivered(attempt, result.responseBody()));
+                var delivered = notificationRepo.save(event.markAsDelivered(attempt, result.statusCode(), result.responseBody()));
                 meterRegistry.counter("notifications.delivered.total").increment();
                 log.info("Entrega exitosa — eventId={} clientId={} statusCode={} intento={} duracionMs={}",
                         delivered.getEventId(), delivered.getClientId(), result.statusCode(), attempt + 1, durationMs);
@@ -125,7 +125,7 @@ public class DeliverWebhookUseCaseImpl implements DeliverWebhookUseCase {
             }
 
             if (!result.isRecoverable()) {
-                var failed = notificationRepo.save(event.markAsFailed(attempt, result.errorMessage(), result.responseBody()));
+                var failed = notificationRepo.save(event.markAsFailed(attempt, result.statusCode(), result.errorMessage(), result.responseBody()));
                 eventPublisher.publishToDlq(failed);
                 meterRegistry.counter("notifications.failed.total").increment();
                 meterRegistry.counter("notifications.dlq.total").increment();
@@ -148,7 +148,7 @@ public class DeliverWebhookUseCaseImpl implements DeliverWebhookUseCase {
             }
         }
 
-        var failed = notificationRepo.save(event.markAsFailed(MAX_ATTEMPTS, "Max reintentos agotados", null));
+        var failed = notificationRepo.save(event.markAsFailed(MAX_ATTEMPTS, 0, "Max reintentos agotados", null));
         eventPublisher.publishToDlq(failed);
         meterRegistry.counter("notifications.failed.total").increment();
         meterRegistry.counter("notifications.dlq.total").increment();

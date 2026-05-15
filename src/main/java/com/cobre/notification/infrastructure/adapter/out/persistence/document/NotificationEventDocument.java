@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.List;
 
 @Getter
 @Builder
@@ -35,6 +36,7 @@ public class NotificationEventDocument {
     private String failureReason;
     private String webhookResponse;
     private boolean replay;
+    private List<DeliveryAttemptDocument> attempts;
     private Instant createdAt;
     private Instant updatedAt;
     private Instant deliveredAt;

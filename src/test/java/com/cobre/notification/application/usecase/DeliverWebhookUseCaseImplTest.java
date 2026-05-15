@@ -2,6 +2,7 @@ package com.cobre.notification.application.usecase;
 
 import com.cobre.notification.domain.model.DeliveryStatus;
 import com.cobre.notification.domain.model.NotificationEvent;
+import com.cobre.notification.domain.model.WebhookResult;
 import com.cobre.notification.domain.port.out.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -86,7 +87,7 @@ class DeliverWebhookUseCaseImplTest {
 
         when(notificationRepo.findByEventId("EVT001")).thenReturn(Optional.of(pending));
         when(webhookClient.send(eq(WEBHOOK_URL), any()))
-                .thenReturn(WebhookClientPort.WebhookResult.success(200, "OK"));
+                .thenReturn(WebhookResult.success(200, "OK"));
         when(notificationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
 
         useCase.deliver(event);
@@ -105,7 +106,7 @@ class DeliverWebhookUseCaseImplTest {
         when(notificationRepo.findByEventId("EVT001")).thenReturn(Optional.of(failed));
         when(notificationRepo.save(any())).thenReturn(reset);
         when(webhookClient.send(eq(WEBHOOK_URL), any()))
-                .thenReturn(WebhookClientPort.WebhookResult.success(200, "OK"));
+                .thenReturn(WebhookResult.success(200, "OK"));
 
         useCase.deliver(event);
 
@@ -156,7 +157,7 @@ class DeliverWebhookUseCaseImplTest {
         when(subscriptionRepo.isSubscribed("CLIENT001", "credit_transfer")).thenReturn(true);
         when(notificationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(webhookClient.send(eq(WEBHOOK_URL), any()))
-                .thenReturn(WebhookClientPort.WebhookResult.success(200, "{\"status\":\"ok\"}"));
+                .thenReturn(WebhookResult.success(200, "{\"status\":\"ok\"}"));
 
         useCase.deliver(event);
 
@@ -175,7 +176,7 @@ class DeliverWebhookUseCaseImplTest {
         when(subscriptionRepo.isSubscribed("CLIENT001", "credit_transfer")).thenReturn(true);
         when(notificationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(webhookClient.send(eq(WEBHOOK_URL), any()))
-                .thenReturn(WebhookClientPort.WebhookResult.failure(400, "Bad Request", "{\"error\":\"invalid\"}", null));
+                .thenReturn(WebhookResult.failure(400, "Bad Request", "{\"error\":\"invalid\"}", null));
 
         useCase.deliver(event);
 
@@ -193,8 +194,8 @@ class DeliverWebhookUseCaseImplTest {
         when(subscriptionRepo.isSubscribed("CLIENT001", "credit_transfer")).thenReturn(true);
         when(notificationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(webhookClient.send(eq(WEBHOOK_URL), any()))
-                .thenReturn(WebhookClientPort.WebhookResult.failure(500, "Server Error", null, null))
-                .thenReturn(WebhookClientPort.WebhookResult.success(200, "OK"));
+                .thenReturn(WebhookResult.failure(500, "Server Error", null, null))
+                .thenReturn(WebhookResult.success(200, "OK"));
 
         useCase.deliver(event);
 
@@ -212,7 +213,7 @@ class DeliverWebhookUseCaseImplTest {
         when(subscriptionRepo.isSubscribed("CLIENT001", "credit_transfer")).thenReturn(true);
         when(notificationRepo.save(any())).thenAnswer(i -> i.getArgument(0));
         when(webhookClient.send(eq(WEBHOOK_URL), any()))
-                .thenReturn(WebhookClientPort.WebhookResult.failure(500, "Server Error", null, null));
+                .thenReturn(WebhookResult.failure(500, "Server Error", null, null));
 
         useCase.deliver(event);
 
